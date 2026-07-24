@@ -1,0 +1,236 @@
+﻿using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace FractalVisualizerCSharp
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new FractalForm());
+        }
+    }
+
+    public class FractalForm : Form
+    {
+        private readonly FractalPanel panelFractal;
+        private readonly TrackBar sliderProfundidad;
+        private readonly NumericUpDown inputProfundidad;
+        private readonly CheckBox chkColores;
+        private readonly Label lblProfundidad;
+
+        public FractalForm()
+        {
+            Text = "Visualizador de Patrones Fractales - C#";
+            Width = 1000;
+            Height = 720;
+            MinimumSize = new Size(780, 560);
+            StartPosition = FormStartPosition.CenterScreen;
+
+            // Panel superior de controles.
+            Panel panelControles = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 95,
+                Padding = new Padding(12),
+                BackColor = Color.FromArgb(245, 247, 250)
+            };
+
+            lblProfundidad = new Label
+            {
+                Text = "Profundidad recursiva: 5",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                Location = new Point(15, 15)
+            };
+
+            sliderProfundidad = new TrackBar
+            {
+                Minimum = 0,
+                Maximum = 8,
+                Value = 5,
+                TickFrequency = 1,
+                SmallChange = 1,
+                LargeChange = 1,
+                Width = 430,
+                Location = new Point(15, 42)
+            };
+
+            inputProfundidad = new NumericUpDown
+            {
+                Minimum = 0,
+                Maximum = 8,
+                Value = 5,
+                Width = 70,
+                Location = new Point(465, 46),
+                Font = new Font("Segoe UI", 10)
+            };
+
+            chkColores = new CheckBox
+            {
+                Text = "Usar colores personalizados",
+                Checked = true,
+                AutoSize = true,
+                Location = new Point(560, 48),
+                Font = new Font("Segoe UI", 10)
+            };
+
+            panelControles.Controls.Add(lblProfundidad);
+            panelControles.Controls.Add(sliderProfundidad);
+            panelControles.Controls.Add(inputProfundidad);
+            panelControles.Controls.Add(chkColores);
+
+            // Panel central donde se dibuja el fractal.
+            panelFractal = new FractalPanel
+            {
+                Dock = DockStyle.Fill,
+                Profundidad = 5,
+                UsarColoresPersonalizados = true,
+                BackColor = Color.White
+            };
+
+            Controls.Add(panelFractal);
+            Controls.Add(panelControles);
+
+            // Eventos de interfaz grafica.
+            sliderProfundidad.Scroll += CambiarProfundidadDesdeSlider;
+            inputProfundidad.ValueChanged += CambiarProfundidadDesdeInput;
+            chkColores.CheckedChanged += CambiarModoColor;
+        }
+
+        private void CambiarProfundidadDesdeSlider(object? sender, EventArgs e)
+        {
+            inputProfundidad.Value = sliderProfundidad.Value;
+            ActualizarProfundidad(sliderProfundidad.Value);
+        }
+
+        private void CambiarProfundidadDesdeInput(object? sender, EventArgs e)
+        {
+            sliderProfundidad.Value = (int)inputProfundidad.Value;
+            ActualizarProfundidad((int)inputProfundidad.Value);
+        }
+
+        private void CambiarModoColor(object? sender, EventArgs e)
+        {
+            panelFractal.UsarColoresPersonalizados = chkColores.Checked;
+            panelFractal.Invalidate();
+        }
+
+        private void ActualizarProfundidad(int valor)
+        {
+            lblProfundidad.Text = $"Profundidad recursiva: {valor}";
+            panelFractal.Profundidad = valor;
+            panelFractal.Invalidate(); // Redibuja en tiempo real.
+        }
+    }
+
+    public class FractalPanel : Panel
+    {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int Profundidad { get; set; } = 5;
+        
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool UsarColoresPersonalizados { get; set; } = true;
+
+        private readonly Color[] coloresPersonalizados =
+        {
+            Color.FromArgb(18, 71, 92),
+            Color.FromArgb(31, 122, 140),
+            Color.FromArgb(255, 183, 77),
+            Color.FromArgb(239, 108, 0),
+            Color.FromArgb(142, 36, 170),
+            Color.FromArgb(67, 160, 71)
+        };
+
+        public FractalPanel()
+        {
+            DoubleBuffered = true;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.White);
+
+            if (UsarColoresPersonalizados)
+            {
+                // Opcion B: metodo sobrecargado con nivel y arreglo de colores.
+                DibujarFractal(g, Profundidad, coloresPersonalizados);
+            }
+            else
+            {
+                // Opcion A: metodo sobrecargado solo con nivel.
+                DibujarFractal(g, Profundidad);
+            }
+
+            DibujarInformacion(g);
+        }
+
+        // Sobrecarga A: recibe solo el nivel de recursividad.
+        public void DibujarFractal(Graphics g, int nivel)
+        {
+            Color[] coloresBase = { Color.FromArgb(20, 90, 160) };
+            DibujarFractal(g, nivel, coloresBase);
+        }
+
+        // Sobrecarga B: recibe nivel de recursividad y arreglo de colores personalizados.
+        public void DibujarFractal(Graphics g, int nivel, Color[] colores)
+        {
+            float margen = 35f;
+            PointF p1 = new PointF(Width / 2f, margen);
+            PointF p2 = new PointF(margen, Height - margen - 40f);
+            PointF p3 = new PointF(Width - margen, Height - margen - 40f);
+
+            DibujarSierpinski(g, nivel, p1, p2, p3, colores);
+        }
+
+        // Metodo recursivo principal.
+        private void DibujarSierpinski(Graphics g, int nivel, PointF p1, PointF p2, PointF p3, Color[] colores)
+        {
+            // Caso base: cuando el nivel llega a cero, se dibuja un triangulo simple.
+            if (nivel == 0)
+            {
+                int indiceColor = Math.Abs((int)(p1.X + p2.Y + p3.X)) % colores.Length;
+
+                using Brush relleno = new SolidBrush(colores[indiceColor]);
+                using Pen borde = new Pen(Color.White, 1.2f);
+
+                PointF[] triangulo = { p1, p2, p3 };
+                g.FillPolygon(relleno, triangulo);
+                g.DrawPolygon(borde, triangulo);
+                return;
+            }
+
+            // Caso inductivo: se divide el triangulo en tres triangulos menores.
+            PointF m12 = PuntoMedio(p1, p2);
+            PointF m23 = PuntoMedio(p2, p3);
+            PointF m31 = PuntoMedio(p3, p1);
+
+            DibujarSierpinski(g, nivel - 1, p1, m12, m31, colores);
+            DibujarSierpinski(g, nivel - 1, m12, p2, m23, colores);
+            DibujarSierpinski(g, nivel - 1, m31, m23, p3, colores);
+        }
+
+        private PointF PuntoMedio(PointF a, PointF b)
+        {
+            return new PointF((a.X + b.X) / 2f, (a.Y + b.Y) / 2f);
+        }
+
+        private void DibujarInformacion(Graphics g)
+        {
+            string texto = $"Triangulo de Sierpinski | Profundidad: {Profundidad}";
+            using Font fuente = new Font("Segoe UI", 10, FontStyle.Regular);
+            using Brush brocha = new SolidBrush(Color.FromArgb(55, 55, 55));
+            g.DrawString(texto, fuente, brocha, 12, Height - 30);
+        }
+    }
+}
