@@ -1,0 +1,17 @@
+## Build outputs
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Publish outputs
+publish/
+out/
+
+## Local logs
+*.log
+*.tmp
